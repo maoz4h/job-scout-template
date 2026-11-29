@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-29
+- Notifications only for runs with a 7+ lead; quiet runs send nothing.
+
 ## 2026-11-28
 - Schedule: run daily about an hour before you read your morning summary, so leads are ready when you look.
 
