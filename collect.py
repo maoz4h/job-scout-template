@@ -13,14 +13,14 @@ import json, os, re, sys, time, html, urllib.request, urllib.parse
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 SENIOR = re.compile(r"\b(CTO|Chief Technology|VP|V\.P\.|Vice President|Head of (R&D|RnD|Engineering|Development|Software)|"
-                    r"Founding|Co-?founder|Director of (R&D|Engineering)|R&D Director|Engineering Director)\b|סמנכ\"?ל|מנהל/ת פיתוח|מנהל פיתוח|ראש תחום פיתוח", re.I)
+                    r"Founding|Co-?founder|Director of (R&D|Engineering)|R&D Director|Engineering Director)\b|סמנכ\"?ל|מנהל/ת פיתוח|מנהל פיתוח|ראש תחום פיתוח|שותף מייסד|שותפה מייסדת|שותף טכנולוגי|שותפה טכנולוגית", re.I)
 NOT_TECH = re.compile(r"\b(Sales|Marketing|Marketer|Go-To-Market|GTM|Finance|Legal|HR|People|Customer Success|Revenue|Partnerships|Security and IT|Design|"
                       r"Account Executive|Operations|Product Growth|Office of the CTO|CTO Office|Team Member|Staff Engineer|Forward Deployed|Assistant|Analyst)\b", re.I)
 GETRO = ["jobs.tlv.partners", "jobs.vertexventures.co.il", "careers.grovevc.com", "careers.viola-group.com",
          "jobs.nfx.com", "jobs.insightpartners.com", "jobs.ibexinvestors.com", "jobs.innovationendeavors.com",
          "careers.hetz.vc", "careers.wing.vc", "jobs.accel.com", "jobs.generalcatalyst.com", "jobs.ggvc.com", "jobs.8vc.com"]
 ISRAEL = "eyJzZWFyY2hhYmxlX2xvY2F0aW9ucyI6WyJJc3JhZWwiXX0="
-TERMS = ["CTO", "VP", "Head of R&D", "Head of Engineering", "Founding"]
+TERMS = ["CTO", "VP", "Head of R&D", "Head of Engineering", "Founding", "Co-Founder"]
 
 
 def get(url):
