@@ -6,6 +6,8 @@ It only reads. It never applies, signs in, signs up, or sends anything on your b
 
 ## What it reads
 - 14 VC job boards on Getro (Israel filter), Team8, Drushim, AllJobs, startupjobs.co.il, Secret Tel Aviv, and Hacker News "Who is hiring" (Israel posts), through `collect.py` (Python standard library only, no logins).
+- Your own target list (`targets.md`, see `targets.example.md`): early-stage companies you picked, checked every morning through their Greenhouse, Lever, Ashby or Comeet boards' public JSON, or their careers page. Roles from the last 72 hours come first.
+- Greenhouse, Lever and Comeet searched through web search for your target titles in Israel.
 - LinkedIn job pages, found through web search, plus your LinkedIn job-alert emails in Gmail (read only).
 - A funding radar: Israeli startups that just raised and have no technical leader named, as outreach ideas.
 - An acquisitions radar: recently acquired Israeli companies, which often open senior R&D roles.

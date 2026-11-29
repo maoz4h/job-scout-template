@@ -2,6 +2,7 @@
 """Collect senior job listings from public sources into candidates.json (no logins, read only).
 
 Usage: python3 collect.py [out.json]
+       python3 collect.py --targets-only   (check only the companies in targets.md)
        python3 collect.py --gotfriends-only local/gotfriends.json   (run on your own computer)
 Prints one line per source: how many senior listings it found, or why it failed.
 
@@ -170,10 +171,142 @@ def hn():
     return out
 
 
+# --- Target list: companies you picked (targets.md), read through their job boards' public JSON ---
+# Each line in targets.md: - **Name** · ... · careers <url> · ATS: greenhouse:<slug> | lever:<slug> |
+# comeet:<company-slug>/<UID> | ashby:<slug> | own page | none · ...
+TARGETS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "targets.md")
+ISRAEL_PLACE = re.compile(r"Israel|Tel[ -]?Aviv|Herzliy?a|Haifa|Jerusalem|Ramat[ -]Gan|Petah?[ -]Tikv?a|Ra'?anana|Netanya|Rehovot|"
+                          r"Be'?er[ -]Sheva|Yokneam|Hod[ -]Hasharon|Kfar[ -]Saba|Givatayim|Bnei[ -]Brak|Holon|Caesarea|Or Yehuda|\bIL\b", re.I)
+PAUSE = 1.0  # seconds between requests to job boards
+
+
+def read_targets(path=TARGETS_FILE):
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return None
+    out = []
+    for line in lines:
+        name = re.match(r"\s*-\s*\*\*(.+?)\*\*", line)
+        if not name:
+            continue
+        careers = re.search(r"careers (https?://\S+)", line)
+        ats = re.search(r"ATS: (greenhouse|lever|comeet|ashby):(\S+)", line, re.I)
+        out.append({"name": name.group(1).strip(), "careers": careers.group(1) if careers else "",
+                    "ats": ats.group(1).lower() if ats else "", "board": ats.group(2) if ats else ""})
+    return out
+
+
+def iso_from_ms(ms):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ms / 1000)) if ms else None
+
+
+def greenhouse_jobs(slug):
+    d = json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{urllib.parse.quote(slug)}/jobs"))
+    return [{"title": j.get("title", ""), "url": j.get("absolute_url", ""), "location": (j.get("location") or {}).get("name", ""),
+             "created": j.get("first_published") or j.get("updated_at"), "jid": j.get("id")} for j in d.get("jobs", [])]
+
+
+def lever_jobs(slug):
+    d = json.loads(get(f"https://api.lever.co/v0/postings/{urllib.parse.quote(slug)}?mode=json"))
+    return [{"title": j.get("text", ""), "url": j.get("hostedUrl", ""),
+             "location": ", ".join((j.get("categories") or {}).get("allLocations") or [(j.get("categories") or {}).get("location") or ""]),
+             "created": iso_from_ms(j.get("createdAt")), "jid": j.get("id")} for j in d]
+
+
+def comeet_jobs(board):
+    # The company's public Comeet page embeds its open positions as JSON (COMPANY_POSITIONS_DATA).
+    # Comeet's careers API needs a per-company token, which we don't use.
+    company, uid = board.split("/", 1)
+    h = get(f"https://www.comeet.com/jobs/{urllib.parse.quote(company)}/{urllib.parse.quote(uid)}")
+    m = re.search(r"COMPANY_POSITIONS_DATA\s*=\s*(\[.*?\]);\s*\n", h, re.S)
+    if not m:
+        raise RuntimeError("no positions data on the Comeet page")
+    out = []
+    for j in json.loads(m.group(1)):
+        loc = j.get("location") or {}
+        out.append({"title": j.get("name", ""), "url": j.get("url_comeet_hosted_page", ""),
+                    "location": ", ".join(x for x in (loc.get("city"), loc.get("name")) if x) + (" (remote)" if loc.get("is_remote") else ""),
+                    "created": j.get("time_updated"), "jid": j.get("uid")})  # Comeet shows only the last update time
+    return out
+
+
+def ashby_jobs(slug):
+    d = json.loads(get(f"https://api.ashbyhq.com/posting-api/job-board/{urllib.parse.quote(slug)}"))
+    return [{"title": j.get("title", ""), "url": j.get("jobUrl", ""),
+             "location": ", ".join([j.get("location") or ""] + [s.get("location", "") for s in j.get("secondaryLocations") or []])
+                         + (" (remote)" if j.get("isRemote") else ""),
+             "created": j.get("publishedAt"), "jid": j.get("id")} for j in d.get("jobs", [])]
+
+
+def page_jobs(url):
+    """A careers page with no known board: senior-looking link texts on the page itself."""
+    h = get(url)
+    out = {}
+    for m in re.finditer(r'<a\b[^>]*href="([^"#]+)"[^>]*>(.*?)</a>', h, re.S):
+        t = text(m.group(2))
+        link = urllib.parse.urljoin(url, html.unescape(m.group(1)))
+        if t and len(t) < 120 and senior(t) and link not in out:
+            out[link] = {"title": t, "url": link, "location": "", "created": None, "jid": link}
+    return list(out.values())
+
+
+BOARDS = {"greenhouse": ("Greenhouse", greenhouse_jobs), "lever": ("Lever", lever_jobs),
+          "comeet": ("Comeet", comeet_jobs), "ashby": ("Ashby", ashby_jobs)}
+
+
+def in_israel_or_open(location):
+    # Keep Israel, remote, and roles with no location stated; drop roles placed only elsewhere.
+    return not location or bool(ISRAEL_PLACE.search(location)) or "remote" in location.lower()
+
+
+def target_list(path=TARGETS_FILE):
+    targets = read_targets(path)
+    if targets is None:
+        print("  Target list: no targets.md yet")
+        return []
+    out, checked, failed = [], 0, 0
+    for t in targets:
+        board, fn = BOARDS.get(t["ats"], ("careers page", page_jobs if t["careers"] else None))
+        if not fn:
+            print(f"  Target {t['name']}: skipped (no board and no careers link)")
+            continue
+        try:
+            jobs = fn(t["board"] if t["ats"] in BOARDS else t["careers"])
+            checked += 1
+        except Exception as e:
+            failed += 1
+            print(f"  Target {t['name']} ({board}): FAILED ({type(e).__name__}: {str(e)[:80]})")
+            time.sleep(PAUSE)
+            continue
+        for j in jobs:
+            if senior(j["title"]) and in_israel_or_open(j["location"]):
+                out.append({"source": f"Target list · {board}", "id": f"{board} {t['name']} {j['jid']}", "title": j["title"],
+                            "company": t["name"], "url": j["url"], "location": j["location"], "created": j["created"]})
+        time.sleep(PAUSE)
+    print(f"  Target list: {checked} of {len(targets)} companies checked, {failed} failed")
+    return out
+
+
+def hours_old(created):
+    """Hours since an ISO date, or None when there's no usable date."""
+    if not created:
+        return None
+    s = str(created).strip().replace("Z", "+00:00")
+    try:
+        from datetime import datetime, timezone
+        d = datetime.fromisoformat(s)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - d).total_seconds() / 3600
+    except ValueError:
+        return None
+
+
 def main(out_path):
     seen, results = set(), []
-    for name, fn in [("GotFriends", gotfriends_or_mac), ("Getro VC boards", getro), ("Team8", team8), ("Drushim", drushim),
-                     ("startupjobs", startupjobs), ("Secret Tel Aviv", secrettelaviv),
+    for name, fn in [("Target list", target_list), ("GotFriends", gotfriends_or_mac), ("Getro VC boards", getro), ("Team8", team8),
+                     ("Drushim", drushim), ("startupjobs", startupjobs), ("Secret Tel Aviv", secrettelaviv),
                      ("AllJobs", alljobs), ("HN Who is hiring", hn)]:
         try:
             items = [i for i in fn() if senior(i["title"])]
@@ -182,8 +315,13 @@ def main(out_path):
             print(f"{name}: {len(new)} senior listings")
         except Exception as e:
             print(f"{name}: FAILED ({type(e).__name__}: {str(e)[:120]})")
+    # Roles posted (or, on Comeet, updated) in the last 72 hours come first.
+    for i in results:
+        age = hours_old(i.get("created"))
+        i["fresh72"] = age is not None and age <= 72
+    results.sort(key=lambda i: not i["fresh72"])
     json.dump(results, open(out_path, "w"), ensure_ascii=False, indent=1)
-    print(f"total: {len(results)} -> {out_path}")
+    print(f"total: {len(results)} ({sum(i['fresh72'] for i in results)} from the last 72 hours) -> {out_path}")
 
 
 def gotfriends_description(url):
@@ -220,7 +358,11 @@ def gotfriends_only(out_path, max_new=15):
     print(f"GotFriends: {len(items)} senior listings, {sum(1 for i in items if i.get('description'))} with descriptions ({fetched} new) -> {out_path}")
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--gotfriends-only":
+    if len(sys.argv) > 1 and sys.argv[1] == "--targets-only":
+        found = target_list()
+        for i in found:
+            print(f"  {i['source']} · {i['company']} · {i['title']} · {i['location']} · {i['url']}")
+    elif len(sys.argv) > 1 and sys.argv[1] == "--gotfriends-only":
         gotfriends_only(sys.argv[2] if len(sys.argv) > 2 else MAC_FILE)
     else:
         main(sys.argv[1] if len(sys.argv) > 1 else "candidates.json")

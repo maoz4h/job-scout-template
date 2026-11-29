@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-11-29
+- Target list: `targets.md` (format in `targets.example.md`) of companies you pick, checked every morning through Greenhouse, Lever, Ashby and Comeet public job data or the careers page, plus web searches of Greenhouse, Lever and Comeet for your target titles; roles from the last 72 hours first; offline tests in `tests/`.
 - Notifications only for runs with a 7+ lead; quiet runs send nothing.
 
 ## 2026-11-28
