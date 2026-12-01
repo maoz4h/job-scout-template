@@ -1,3 +1,7 @@
+> **Moved to brief-tools (2026-12-01).** job-scout is now a Claude Code plugin in [brief-tools](https://github.com/maoz4h/brief-tools/tree/main/plugins/job-scout), with the same sources and rules. This template is archived and gets no more updates.
+>
+> To switch, in Claude Code run `/plugin marketplace add maoz4h/brief-tools`, then `/plugin install job-scout@brief-tools`, then `/job-scout:setup`. Setup adopts the repo you already made from this template as your data repo (your profile, targets, seen and leads stay as they are) and points your daily routine at the plugin, so you get every future update.
+
 # job-scout template
 
 A daily job scout for senior tech roles in Israel, built with [Claude Code](https://claude.com/claude-code). Every morning a scheduled Claude routine reads public job sources, scores new roles against your profile, keeps a shortlist, and sends the good ones to your phone on Telegram.

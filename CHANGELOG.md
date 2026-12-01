@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-01 (archived)
+- Moved to brief-tools as the job-scout plugin. Run /plugin install job-scout@brief-tools, then /job-scout:setup: it adopts your existing repo. This template gets no more updates.
+
 ## 2026-12-01
 - Goozali source: the public Airtable job table behind goozali.com, jobs from the last 14 days, read by `collect.py`; contact details in its rows are never kept. Offline test in `tests/test_goozali.py`.
 
