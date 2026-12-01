@@ -5,7 +5,7 @@ A daily job scout for senior tech roles in Israel, built with [Claude Code](http
 It only reads. It never applies, signs in, signs up, or sends anything on your behalf.
 
 ## What it reads
-- 14 VC job boards on Getro (Israel filter), Team8, Drushim, AllJobs, startupjobs.co.il, Secret Tel Aviv, and Hacker News "Who is hiring" (Israel posts), through `collect.py` (Python standard library only, no logins).
+- 14 VC job boards on Getro (Israel filter), Team8, Drushim, AllJobs, startupjobs.co.il, Secret Tel Aviv, Hacker News "Who is hiring" (Israel posts), and Goozali's public job table (last 14 days), through `collect.py` (Python standard library only, no logins).
 - Your own target list (`targets.md`, see `targets.example.md`): early-stage companies you picked, checked every morning through their Greenhouse, Lever, Ashby or Comeet boards' public JSON, or their careers page. Roles from the last 72 hours come first.
 - Greenhouse, Lever and Comeet searched through web search for your target titles in Israel.
 - LinkedIn job pages, found through web search, plus your LinkedIn job-alert emails in Gmail (read only). When LinkedIn blocks a page for a top role, it looks for the same job on the company's own careers page or board, or lists it for you to check by hand.

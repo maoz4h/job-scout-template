@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-01
+- Goozali source: the public Airtable job table behind goozali.com, jobs from the last 14 days, read by `collect.py`; contact details in its rows are never kept. Offline test in `tests/test_goozali.py`.
+
 ## 2026-11-30
 - Gap note on every 7+ lead: a "Cover" line that answers the biggest gap with real evidence from your profile, and a "Write to" line naming who to message.
 - Remote leadership roles from We Work Remotely and Remote Rocketship, open to your time zones, reported only at 8+ and below local leads.

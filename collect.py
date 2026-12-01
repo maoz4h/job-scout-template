@@ -171,6 +171,36 @@ def hn():
     return out
 
 
+GOOZALI_JOBS = "https://airtable.com/embed/appwewqLk7iUY4azc/shrQBuWjXd0YgPqV6"  # Goozali's public jobs table (goozali.com)
+
+
+def airtable_shared_view(embed_url):
+    """Rows of a public Airtable shared view, as {column name: value}. Read only, no login."""
+    page = get(embed_url)
+    path = json.loads('"' + re.search(r'urlWithParams\s*=\s*"([^"]+)"', page).group(1) + '"')
+    path = path.replace("allowMsgpackOfResult%22%3Atrue", "allowMsgpackOfResult%22%3Afalse")
+    app = re.search(r'"x-airtable-application-id":"([^"]+)"', page).group(1)
+    req = urllib.request.Request("https://airtable.com" + path, headers={
+        "User-Agent": UA, "x-airtable-application-id": app, "X-Requested-With": "XMLHttpRequest", "x-time-zone": "Asia/Jerusalem"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        table = json.load(r)["data"]["table"]
+    names = {c["id"]: c["name"] for c in table["columns"]}
+    return [{names.get(k, k): v for k, v in row.get("cellValuesByColumnId", {}).items()} for row in table.get("rows", [])]
+
+
+def goozali(days=14):
+    """Goozali (Avi Lewis's community board of Israeli high-tech jobs): jobs discovered in the last `days` days.
+    Keeps only title, company, link and date; the table's contact names, emails and phones are never kept."""
+    out = []
+    for r in airtable_shared_view(GOOZALI_JOBS):
+        age = hours_old(r.get("Discovered"))
+        if age is None or age > days * 24 or not r.get("Position Link"):
+            continue
+        out.append({"source": "Goozali", "id": f"Goozali {r.get('Job ID') or r['Position Link']}", "title": str(r.get("Job Title", "")).strip(),
+                    "company": str(r.get("Company", "")).strip(), "url": r["Position Link"], "created": r.get("Discovered")})
+    return out
+
+
 # --- Target list: companies you picked (targets.md), read through their job boards' public JSON ---
 # Each line in targets.md: - **Name** · ... · careers <url> · ATS: greenhouse:<slug> | lever:<slug> |
 # comeet:<company-slug>/<UID> | ashby:<slug> | own page | none · ...
@@ -307,7 +337,7 @@ def main(out_path):
     seen, results = set(), []
     for name, fn in [("Target list", target_list), ("GotFriends", gotfriends_or_mac), ("Getro VC boards", getro), ("Team8", team8),
                      ("Drushim", drushim), ("startupjobs", startupjobs), ("Secret Tel Aviv", secrettelaviv),
-                     ("AllJobs", alljobs), ("HN Who is hiring", hn)]:
+                     ("AllJobs", alljobs), ("HN Who is hiring", hn), ("Goozali", goozali)]:
         try:
             items = [i for i in fn() if senior(i["title"])]
             new = [i for i in items if i["id"] not in seen and not seen.add(i["id"])]
