@@ -28,3 +28,6 @@ Your profile, leads and seen list live in your own private repo. Secrets (the Te
 
 ## License
 MIT
+
+## Getting updates
+Each update is published as a GitHub release with its changelog. On this repo's page click **Watch**, then **Custom**, tick **Releases**, and Apply: GitHub emails you each one. Then tell your Claude: "apply the latest job-scout-template release to my job-scout" (it reads `CHANGELOG.md` and the release diff, and leaves your profile and lists alone).
