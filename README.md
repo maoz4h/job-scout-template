@@ -8,9 +8,11 @@ It only reads. It never applies, signs in, signs up, or sends anything on your b
 - 14 VC job boards on Getro (Israel filter), Team8, Drushim, AllJobs, startupjobs.co.il, Secret Tel Aviv, and Hacker News "Who is hiring" (Israel posts), through `collect.py` (Python standard library only, no logins).
 - Your own target list (`targets.md`, see `targets.example.md`): early-stage companies you picked, checked every morning through their Greenhouse, Lever, Ashby or Comeet boards' public JSON, or their careers page. Roles from the last 72 hours come first.
 - Greenhouse, Lever and Comeet searched through web search for your target titles in Israel.
-- LinkedIn job pages, found through web search, plus your LinkedIn job-alert emails in Gmail (read only).
+- LinkedIn job pages, found through web search, plus your LinkedIn job-alert emails in Gmail (read only). When LinkedIn blocks a page for a top role, it looks for the same job on the company's own careers page or board, or lists it for you to check by hand.
+- Remote leadership roles (We Work Remotely, Remote Rocketship), if remote is fine for you: strong matches only.
 - A funding radar: Israeli startups that just raised and have no technical leader named, as outreach ideas.
 - An acquisitions radar: recently acquired Israeli companies, which often open senior R&D roles.
+- Each strong lead comes with a "Cover" line (how to answer its biggest gap honestly) and a "Write to" line (who to message).
 - Your own applications: it spots application confirmations in Gmail and marks those jobs as applied.
 - GotFriends executive listings (they block cloud servers, so a small job on your own computer fetches them, with each job's description, and the scout scores from that text).
 
